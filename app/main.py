@@ -1,12 +1,19 @@
 """FastAPI app: batch control, exception queue, dashboard, export."""
+import os
 from datetime import datetime, timezone
+
+from dotenv import load_dotenv
+
+load_dotenv()
 
 from fastapi import Depends, FastAPI, Form, HTTPException, Request
 from fastapi.responses import FileResponse, RedirectResponse, StreamingResponse
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 
-from . import control, engine, export, models
+from pydantic import BaseModel
+
+from . import assistant, control, engine, export, models
 
 templates = Jinja2Templates(directory="app/templates")
 app = FastAPI(title="recon-engine")
@@ -156,6 +163,35 @@ def dashboard(request: Request, conn=Depends(db)):
     return templates.TemplateResponse(request, "dashboard.html", {
         "totals": totals["c"], "matched": matched["c"], "rate": rate, "open": open_b["c"],
         "by_type": by_type, "aging": aging, "exposure": exposure["t"]})
+
+
+class Ask(BaseModel):
+    messages: list[dict]
+    page: str = ""
+
+
+@app.post("/assistant")
+def ask(body: Ask):
+    try:
+        text, audio = assistant.answer(body.messages, body.page)
+    except Exception as exc:
+        raise HTTPException(503, str(exc))
+    return {"text": text, "audio": audio}
+
+
+class Say(BaseModel):
+    text: str
+
+
+@app.post("/speak")
+def say(body: Say):
+    try:
+        audio = assistant.speak(body.text[:800])
+    except Exception as exc:
+        raise HTTPException(503, str(exc))
+    if not audio:
+        raise HTTPException(503, "voice unavailable")
+    return {"audio": audio}
 
 
 @app.get("/guide")
