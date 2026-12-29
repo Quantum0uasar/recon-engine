@@ -28,7 +28,7 @@
 <td>{{ x.id }}</td><td><a href="/breaks/{{ x.id }}">{{ x.txn_ref }}</a></td>
 <td class="num mono">{{ '%.2f'|format(x.amount_cents / 100) }}</td><td>{{ x.type }}</td>
 <td><span class="pill {{ x.severity }}">{{ x.severity }}</span></td>
-<td><span class="pill {{ x.state }}">{{ x.state }}</span></td><td class="mono">{{ x.sla_due_at }}</td></tr>
+<td><span class="pill {{ x.state }}">{{ x.state }}</span></td><td class="mono">{{ x.sla_due_at|ts }}</td></tr>
 {% else %}<tr><td colspan="7" class="empty">No breaks. Run the control check, then reconcile to generate matches and breaks.</td></tr>{% endfor %}
 </tbody>
 </table>

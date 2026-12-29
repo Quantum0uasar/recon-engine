@@ -15,7 +15,7 @@
 </div>
 <div class="chips">
   {% for s in ["high","medium","low"] %}<a class="chip {% if f.severity == s %}on{% endif %}" href="/queue?severity={{ s }}">{{ s }}</a>{% endfor %}
-  {% for s in ["open","investigating","escalated","resolved"] %}<a class="chip {% if f.state == s %}on{% endif %}" href="/queue?state={{ s }}">{{ s }}</a>{% endfor %}
+  {% for s in ["open","investigating","escalated","resolved","closed"] %}<a class="chip {% if f.state == s %}on{% endif %}" href="/queue?state={{ s }}">{{ s }}</a>{% endfor %}
 </div>
 
 <div class="table-wrap" id="queue-table">
@@ -33,7 +33,7 @@
   <td><span class="pill {{ r.severity }}">{{ r.severity }}</span></td>
   <td><span class="pill {{ r.state }}">{{ r.state }}</span></td>
   <td>{{ r.owner or "—" }}</td>
-  <td class="mono">{{ r.sla_due_at }}</td>
+  <td class="mono">{{ r.sla_due_at|ts }}</td>
 </tr>
 {% else %}<tr><td colspan="10" class="empty">Nothing matches. <a href="/queue">Clear filters</a></td></tr>{% endfor %}
 </tbody>

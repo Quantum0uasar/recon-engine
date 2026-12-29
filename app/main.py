@@ -19,6 +19,18 @@ from . import assistant, control, engine, export, models
 assistant.log_config_problems()
 
 templates = Jinja2Templates(directory="app/templates")
+
+
+def _ts(value):
+    if not value:
+        return ""
+    try:
+        return datetime.fromisoformat(value).strftime("%m-%d %H:%M")
+    except ValueError:
+        return str(value)[:16].replace("T", " ")
+
+
+templates.env.filters["ts"] = _ts
 templates.env.globals["tour_steps"] = assistant.TOUR_STEPS
 app = FastAPI(title="recon-engine")
 app.mount("/static", StaticFiles(directory="app/static"), name="static")
