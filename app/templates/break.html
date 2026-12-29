@@ -1,0 +1,44 @@
+{% extends "base.html" %}
+{% block title %}Break {{ br.id }}{% endblock %}
+{% block body %}
+<h1>Break {{ br.id }} <span class="pill {{ br.severity }}">{{ br.severity }}</span> <span class="pill {{ br.state }}">{{ br.state }}</span></h1>
+
+<section class="panel">
+<table class="kv">
+<tr><th>Type</th><td>{{ br.type }}</td><th>Batch</th><td><a href="/batches/{{ item.batch_id }}">{{ item.batch_id }}</a></td></tr>
+<tr><th>Ref</th><td class="mono">{{ item.txn_ref }}</td><th>Side</th><td>{{ item.side }}</td></tr>
+<tr><th>Amount</th><td class="mono">{{ '%.2f'|format(item.amount_cents / 100) }}</td><th>Value date</th><td class="mono">{{ item.value_date }}</td></tr>
+<tr><th>Counterparty</th><td>{{ item.counterparty or "—" }}</td><th>SLA due</th><td class="mono">{{ br.sla_due_at }}</td></tr>
+</table>
+{% if item.amount_cents >= escalation %}<p class="warn">Above the {{ '%.0f'|format(escalation / 100) }} threshold — escalation needs the supervisor role.</p>{% endif %}
+</section>
+
+{% if allowed %}
+<section class="panel">
+<h2>Transition</h2>
+<form method="post" action="/breaks/{{ br.id }}/transition" class="stack">
+  <label>To
+    <select name="to">{% for a in allowed %}<option value="{{ a }}">{{ a }}</option>{% endfor %}</select>
+  </label>
+  <label>Resolution note <input name="note" placeholder="what you did"></label>
+  <label>Actor <input name="actor" value="{{ br.owner or 'analyst' }}"></label>
+  <label>Role <select name="role"><option>analyst</option><option>supervisor</option></select></label>
+  <button>Apply</button>
+</form>
+</section>
+{% else %}
+<p class="muted">Terminal state.</p>
+{% endif %}
+
+<section class="panel">
+<h2>Audit trail</h2>
+<table>
+<thead><tr><th>When</th><th>Actor</th><th>Action</th><th>Payload</th></tr></thead>
+<tbody>
+{% for e in events %}
+<tr><td class="mono">{{ e.created_at }}</td><td>{{ e.actor }}</td><td>{{ e.action }}</td><td>{{ e.payload_json or "" }}</td></tr>
+{% else %}<tr><td colspan="4" class="empty">No events yet.</td></tr>{% endfor %}
+</tbody>
+</table>
+</section>
+{% endblock %}

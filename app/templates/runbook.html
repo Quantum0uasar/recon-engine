@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% block title %}Runbook{% endblock %}
+{% block body %}
+<h1>Runbook</h1>
+<section class="panel prose">
+<h2>Daily loop</h2>
+<ol>
+<li>Open <a href="/batches">Batches</a> and pick the oldest unvalidated batch.</li>
+<li>Run the control check. A count or total delta stops the batch — do not reconcile a stopped batch.</li>
+<li>Reconcile. Review the resulting queue; auto-matches carry a rule name and score.</li>
+<li>Work the queue oldest SLA first. High severity before medium.</li>
+<li>Tag the break, assign yourself, move it to investigating.</li>
+<li>Resolve with a note stating what you checked and what you changed.</li>
+<li>Escalate anything at or above the threshold to a supervisor before closing.</li>
+</ol>
+<h2>Escalation</h2>
+<p>At or above the threshold the transition is refused unless the role is supervisor. Record the supervisor's name in the note.</p>
+<h2>What not to do</h2>
+<ul>
+<li>Do not force a match by editing an amount.</li>
+<li>Do not close a break without a resolution note.</li>
+<li>Do not reconcile a stopped batch to "clear" it.</li>
+</ul>
+</section>
+{% endblock %}

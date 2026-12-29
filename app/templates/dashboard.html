@@ -1,0 +1,34 @@
+{% extends "base.html" %}
+{% block title %}Dashboard{% endblock %}
+{% block body %}
+<h1>Dashboard</h1>
+<section class="stats">
+  <div><span class="label">Items</span><span class="value mono">{{ totals }}</span></div>
+  <div><span class="label">Matched</span><span class="value mono">{{ matched }}</span></div>
+  <div><span class="label">Match rate</span><span class="value mono">{{ '%.1f'|format(rate) }}%</span></div>
+  <div><span class="label">Open breaks</span><span class="value mono">{{ open }}</span></div>
+  <div><span class="label">Open exposure</span><span class="value mono">{{ '%.2f'|format(exposure / 100) }}</span></div>
+</section>
+
+<section class="panel">
+<h2>Breaks by type</h2>
+<table>
+<thead><tr><th>Type</th><th class="num">Count</th><th class="num">Value</th></tr></thead>
+<tbody>
+{% for r in by_type %}<tr><td><a href="/queue?type={{ r.type }}">{{ r.type }}</a></td><td class="num mono">{{ r.c }}</td><td class="num mono">{{ '%.2f'|format(r.t / 100) }}</td></tr>
+{% else %}<tr><td colspan="3" class="empty">No breaks.</td></tr>{% endfor %}
+</tbody>
+</table>
+</section>
+
+<section class="panel">
+<h2>Aging</h2>
+<table>
+<thead><tr><th>Days open</th><th class="num">Count</th><th class="num">Value</th></tr></thead>
+<tbody>
+{% for r in aging %}<tr><td>{{ r.b }}</td><td class="num mono">{{ r.c }}</td><td class="num mono">{{ '%.2f'|format(r.t / 100) }}</td></tr>
+{% else %}<tr><td colspan="3" class="empty">Nothing open.</td></tr>{% endfor %}
+</tbody>
+</table>
+</section>
+{% endblock %}
