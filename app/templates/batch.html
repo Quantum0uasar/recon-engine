@@ -2,6 +2,7 @@
 {% block title %}{{ b.batch_ref }}{% endblock %}
 {% block body %}
 <h1>{{ b.batch_ref }}</h1>
+<p class="lede">This batch's control numbers, its breaks, and the items inside it. Run the control check before you reconcile.</p>
 <p class="muted">source {{ b.source }} · cutoff {{ b.cutoff }} · <span class="pill {{ b.status }}">{{ b.status }}</span></p>
 
 <section class="panel">
@@ -18,21 +19,25 @@
 
 <section class="panel">
 <h2>Breaks ({{ breaks|length }})</h2>
-<table>
+<div class="table-wrap">
+<table data-nav>
 <thead><tr><th>ID</th><th>Ref</th><th class="num">Amount</th><th>Type</th><th>Severity</th><th>State</th><th>SLA due</th></tr></thead>
 <tbody>
 {% for x in breaks %}
-<tr><td>{{ x.id }}</td><td><a href="/breaks/{{ x.id }}">{{ x.txn_ref }}</a></td>
+<tr data-href="/breaks/{{ x.id }}" {% if x.state == "investigating" %}data-escalate="1"{% endif %}>
+<td>{{ x.id }}</td><td><a href="/breaks/{{ x.id }}">{{ x.txn_ref }}</a></td>
 <td class="num mono">{{ '%.2f'|format(x.amount_cents / 100) }}</td><td>{{ x.type }}</td>
 <td><span class="pill {{ x.severity }}">{{ x.severity }}</span></td>
 <td><span class="pill {{ x.state }}">{{ x.state }}</span></td><td class="mono">{{ x.sla_due_at }}</td></tr>
-{% else %}<tr><td colspan="7" class="empty">No breaks.</td></tr>{% endfor %}
+{% else %}<tr><td colspan="7" class="empty">No breaks. Run the control check, then reconcile to generate matches and breaks.</td></tr>{% endfor %}
 </tbody>
 </table>
+</div>
 </section>
 
 <section class="panel">
 <h2>Items (first 60)</h2>
+<div class="table-wrap">
 <table>
 <thead><tr><th>ID</th><th>Ref</th><th>Side</th><th>Counterparty</th><th class="num">Amount</th><th>Date</th><th>Status</th></tr></thead>
 <tbody>
@@ -40,8 +45,9 @@
 <tr><td>{{ i.id }}</td><td class="mono">{{ i.txn_ref }}</td><td>{{ i.side }}</td>
 <td>{{ i.counterparty or "—" }}</td><td class="num mono">{{ '%.2f'|format(i.amount_cents / 100) }}</td>
 <td class="mono">{{ i.value_date }}</td><td>{{ i.status }}</td></tr>
-{% endfor %}
+{% else %}<tr><td colspan="7" class="empty">No items in this batch.</td></tr>{% endfor %}
 </tbody>
 </table>
+</div>
 </section>
 {% endblock %}

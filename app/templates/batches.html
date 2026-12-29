@@ -2,11 +2,14 @@
 {% block title %}Batches{% endblock %}
 {% block body %}
 <h1>Batches</h1>
-<table>
+<p class="lede">Every batch that came in. Green means validated, purple means the control check failed.</p>
+<div class="search"><input type="search" placeholder="Filter batches… (/)" data-search="#batches-table"></div>
+<div class="table-wrap" id="batches-table">
+<table data-nav>
 <thead><tr><th>ID</th><th>Ref</th><th>Source</th><th>Value date</th><th class="num">Items</th><th class="num">Breaks</th><th>Status</th></tr></thead>
 <tbody>
 {% for r in rows %}
-<tr>
+<tr data-href="/batches/{{ r.id }}">
   <td>{{ r.id }}</td>
   <td><a href="/batches/{{ r.id }}">{{ r.batch_ref }}</a></td>
   <td>{{ r.source }}</td>
@@ -15,7 +18,10 @@
   <td class="num mono">{{ r.nb }}</td>
   <td><span class="pill {{ r.status }}">{{ r.status }}</span></td>
 </tr>
+{% else %}
+<tr><td colspan="7" class="empty">No batches yet. Run <span class="mono">python scripts/seed.py</span> to load one.</td></tr>
 {% endfor %}
 </tbody>
 </table>
+</div>
 {% endblock %}

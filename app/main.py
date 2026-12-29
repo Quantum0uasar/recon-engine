@@ -2,7 +2,7 @@
 from datetime import datetime, timezone
 
 from fastapi import Depends, FastAPI, Form, HTTPException, Request
-from fastapi.responses import RedirectResponse, StreamingResponse
+from fastapi.responses import FileResponse, RedirectResponse, StreamingResponse
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 
@@ -156,6 +156,11 @@ def dashboard(request: Request, conn=Depends(db)):
     return templates.TemplateResponse(request, "dashboard.html", {
         "totals": totals["c"], "matched": matched["c"], "rate": rate, "open": open_b["c"],
         "by_type": by_type, "aging": aging, "exposure": exposure["t"]})
+
+
+@app.get("/guide")
+def guide():
+    return FileResponse("app/static/guide.html")
 
 
 @app.get("/runbook")

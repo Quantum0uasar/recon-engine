@@ -2,7 +2,10 @@
 {% block title %}Exception queue{% endblock %}
 {% block body %}
 <h1>Exception queue</h1>
+<p class="lede">Exceptions that need a human. Oldest SLA first.</p>
 <p class="muted">{{ rows|length }} shown · <a href="/export/queue.xlsx">Export to Excel</a></p>
+
+<div class="search"><input type="search" placeholder="Filter queue… (/)" data-search="#queue-table"></div>
 
 <div class="chips">
   <a class="chip {% if not f.type %}on{% endif %}" href="/queue">all types</a>
@@ -15,11 +18,12 @@
   {% for s in ["open","investigating","escalated","resolved"] %}<a class="chip {% if f.state == s %}on{% endif %}" href="/queue?state={{ s }}">{{ s }}</a>{% endfor %}
 </div>
 
-<table>
+<div class="table-wrap" id="queue-table">
+<table data-nav>
 <thead><tr><th>ID</th><th>Batch</th><th>Ref</th><th>Side</th><th class="num">Amount</th><th>Type</th><th>Severity</th><th>State</th><th>Owner</th><th>SLA due</th></tr></thead>
 <tbody>
 {% for r in rows %}
-<tr>
+<tr data-href="/breaks/{{ r.id }}" {% if r.state == "investigating" %}data-escalate="1"{% endif %}>
   <td>{{ r.id }}</td>
   <td><a href="/batches/{{ r.batch_id }}">{{ r.batch_id }}</a></td>
   <td><a href="/breaks/{{ r.id }}">{{ r.txn_ref }}</a></td>
@@ -34,4 +38,5 @@
 {% else %}<tr><td colspan="10" class="empty">Nothing matches. <a href="/queue">Clear filters</a></td></tr>{% endfor %}
 </tbody>
 </table>
+</div>
 {% endblock %}

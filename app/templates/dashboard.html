@@ -2,6 +2,7 @@
 {% block title %}Dashboard{% endblock %}
 {% block body %}
 <h1>Dashboard</h1>
+<p class="lede">A snapshot of today's reconciliation: what matched, what's still open, and where it's aging.</p>
 <section class="stats">
   <div><span class="label">Items</span><span class="value mono">{{ totals }}</span></div>
   <div><span class="label">Matched</span><span class="value mono">{{ matched }}</span></div>
@@ -12,17 +13,20 @@
 
 <section class="panel">
 <h2>Breaks by type</h2>
+<div class="table-wrap">
 <table>
 <thead><tr><th>Type</th><th class="num">Count</th><th class="num">Value</th></tr></thead>
 <tbody>
 {% for r in by_type %}<tr><td><a href="/queue?type={{ r.type }}">{{ r.type }}</a></td><td class="num mono">{{ r.c }}</td><td class="num mono">{{ '%.2f'|format(r.t / 100) }}</td></tr>
-{% else %}<tr><td colspan="3" class="empty">No breaks.</td></tr>{% endfor %}
+{% else %}<tr><td colspan="3" class="empty">No breaks. The <a href="/queue">queue</a> is empty.</td></tr>{% endfor %}
 </tbody>
 </table>
+</div>
 </section>
 
 <section class="panel">
 <h2>Aging</h2>
+<div class="table-wrap">
 <table>
 <thead><tr><th>Days open</th><th class="num">Count</th><th class="num">Value</th></tr></thead>
 <tbody>
@@ -30,5 +34,6 @@
 {% else %}<tr><td colspan="3" class="empty">Nothing open.</td></tr>{% endfor %}
 </tbody>
 </table>
+</div>
 </section>
 {% endblock %}
