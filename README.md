@@ -90,7 +90,7 @@ Every amount is an integer count of cents. There is no float anywhere near money
 ## Run locally
 
 ```
-git clone <this repo> && cd recon-engine
+git clone https://github.com/Quantum0uasar/recon-engine && cd recon-engine
 python -m venv .venv && source .venv/bin/activate
 pip install -r requirements.txt
 python scripts/seed.py          # 12 batches, 200 rows each, 5% injected error rate, seed 42 — deterministic
