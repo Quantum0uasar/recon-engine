@@ -18,8 +18,6 @@ There's also an onboarding overlay, a seven-step guided tour, an in-app guide pa
 
 ## Why this project
 
-I built this against RBC's 2027 Summer Student Technology & Operations posting for an Operations Associate, which describes, almost line for line, the batch-processing-and-exception-handling loop this repository implements. I'd rather show the system that shape of work implies than write a paragraph claiming I understand it.
-
 | What the role asks for | What's actually in this repo |
 |---|---|
 | High-volume batch processing with no tolerance for silent error | Control check hard-stops any batch whose count or total doesn't match before matching ever runs (`app/control.py`) |
