@@ -38,10 +38,12 @@ def build_batch(rng, idx, rows, error_rate, base_day):
                 victim["value_date"] = (base_day - timedelta(days=rng.randrange(4, 9))).isoformat()
             elif kind == "party":
                 victim["counterparty"] = ""
+                victim["txn_ref"] = f"PMT-{rng.randrange(100000, 999999)}"
             elif kind == "orphan":
                 victim["txn_ref"] = f"PMT-{rng.randrange(100000, 999999)}"
             elif kind == "cutoff":
                 victim["value_date"] = (base_day + timedelta(days=1)).isoformat()
+                victim["counterparty"] = ""
             elif kind == "round":
                 victim["amount_cents"] += rng.choice([1, 2, 3])
                 victim["txn_ref"] = "PMT-" + victim["txn_ref"][-3:] + "9"
