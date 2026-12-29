@@ -1,105 +1,95 @@
 (function () {
   const KEY = "recon_tour";
-  const steps = [
-    { url: "/batches", sel: "h1", title: "Start here",
-      body: "Every batch that arrives lands on this list. Each one carries an expected count and total from the source system." },
-    { url: "/batches", sel: "table", title: "Read the status",
-      body: "Grey means it has not been checked yet. Green means the control check passed. Purple means the numbers did not match and the batch is stopped." },
-    { url: "/batches/1", sel: ".panel", title: "The control check",
-      body: "This compares what actually arrived against what was expected. Any difference stops the batch before matching runs, so bad data never reaches the queue." },
-    { url: "/queue", sel: "table", title: "The exception queue",
-      body: "Anything that would not pair lands here, oldest service level first. High severity sits at the top." },
-    { url: "/breaks/1", sel: ".stack", title: "Work the break",
-      body: "Move it forward one step at a time. Escalating above the threshold needs a supervisor. Leave a note saying what you checked and what you changed." },
-    { url: "/dashboard", sel: ".stats", title: "Watch the trend",
-      body: "Match rate, open exposure, and aging. If the aging buckets grow, the queue is falling behind." },
-    { url: "/guide", sel: "h1", title: "That is the loop",
-      body: "The guide repeats all of this in plain English, with a glossary of every break type. Press Done to finish." }
-  ];
+  const steps = JSON.parse(document.getElementById("tour-steps").textContent);
+  const voice = window.ReconAudio;
 
-  let idx = -1, ring, box, voice = false, target = null, cur = null;
+  let idx = -1, ring = null, box = null, target = null;
 
   function make() {
     ring = document.createElement("div");
     ring.className = "tour-ring";
     box = document.createElement("div");
     box.className = "tour-box";
+    box.setAttribute("role", "dialog");
+    box.setAttribute("aria-labelledby", "tour-title");
     box.innerHTML =
-      '<p class="tour-count"></p><h3></h3><p class="tour-body"></p>' +
-      '<div class="tour-foot"><button class="ghost" data-a="voice">Voice off</button>' +
-      '<span class="tour-spacer"></span><button class="ghost" data-a="skip">Skip</button>' +
-      '<button data-a="prev">Back</button><button data-a="next">Next</button></div>';
+      '<div class="tour-top"><p class="tour-count"></p>' +
+      '<button type="button" class="voice-toggle" data-a="voice"></button></div>' +
+      '<h3 id="tour-title"></h3><p class="tour-body" aria-live="polite"></p>' +
+      '<div class="audio-row"><button type="button" class="audio-play" data-a="play"></button>' +
+      '<span class="audio-note" role="status"></span></div>' +
+      '<div class="tour-foot"><button type="button" class="ghost" data-a="skip">Skip</button>' +
+      '<span class="tour-spacer"></span><button type="button" class="ghost" data-a="prev">Back</button>' +
+      '<button type="button" class="primary" data-a="next">Next</button></div>';
     document.body.append(ring, box);
-    box.addEventListener("click", function (e) {
-      var a = e.target.dataset.a;
-      if (a === "next") return idx === steps.length - 1 ? end() : go(idx + 1);
-      if (a === "prev") return go(idx - 1);
-      if (a === "skip") return end();
-      if (a === "voice") {
-        voice = !voice;
-        e.target.textContent = voice ? "Voice: on" : "Voice: off";
-        if (voice) speak(steps[idx].body); else stopVoice();
-      }
-    });
-    window.addEventListener("scroll", place, true);
-    window.addEventListener("resize", place);
-    document.addEventListener("keydown", function (e) {
-      if (e.key === "Escape") end();
-      if (e.key === "ArrowRight") idx < steps.length - 1 ? go(idx + 1) : end();
-      if (e.key === "ArrowLeft" && idx > 0) go(idx - 1);
-    });
+    box.addEventListener("click", onClick);
   }
 
-  function stopVoice() {
-    if (cur) { cur.pause(); cur = null; }
-    if (window.speechSynthesis) speechSynthesis.cancel();
+  function onClick(e) {
+    const btn = e.target.closest("button");
+    if (!btn) return;
+    const a = btn.dataset.a;
+    if (a === "next") next();
+    else if (a === "prev") go(idx - 1);
+    else if (a === "skip") end();
+    else if (a === "play") voice.toggle("tour", idx);
+    else if (a === "voice") {
+      voice.setEnabled(!voice.isEnabled());
+      voice.play("tour", idx);  // does nothing when voice is off
+    }
   }
 
-  function speak(text) {
-    if (!voice) return;
-    stopVoice();
-    fetch("/speak", {
-      method: "POST", headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ text: text })
-    })
-      .then(function (r) { if (!r.ok) throw 0; return r.json(); })
-      .then(function (d) {
-        var bin = atob(d.audio), bytes = new Uint8Array(bin.length);
-        for (var i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
-        cur = new Audio(URL.createObjectURL(new Blob([bytes], { type: "audio/mpeg" })));
-        cur.play().catch(function () {});
-      })
-      .catch(function () {});
+  function onKey(e) {
+    if (!box) return;
+    if (e.key === "Escape") return end();
+    if (/^(INPUT|SELECT|TEXTAREA)$/.test(e.target.tagName)) return;
+    if (e.key === "ArrowRight") next();
+    if (e.key === "ArrowLeft") go(idx - 1);
+  }
+
+  function paint() {
+    if (!box) return;
+    voice.paintToggle(box.querySelector(".voice-toggle"));
+    voice.paintPlay(box.querySelector(".audio-play"), box.querySelector(".audio-note"), "tour", idx);
+    box.querySelector(".audio-row").hidden = !voice.isEnabled();
+    place();
   }
 
   function place() {
-    if (!target) return;
-    var r = target.getBoundingClientRect();
-    ring.style.cssText = "position:absolute;left:" + (r.left - 4) + "px;top:" + (r.top + scrollY - 4) +
+    if (!box || !target) return;
+    const r = target.getBoundingClientRect();
+    ring.style.cssText = "left:" + (r.left - 4) + "px;top:" + (r.top + scrollY - 4) +
       "px;width:" + (r.width + 8) + "px;height:" + (r.height + 8) + "px;";
-    var h = box.offsetHeight || 170;
-    var below = r.bottom + 12;
-    var top = below + h < innerHeight - 12 ? below : Math.max(12, r.top - h - 12);
-    var left = Math.min(Math.max(12, r.left), innerWidth - (box.offsetWidth || 320) - 12);
-    box.style.cssText = "position:absolute;left:" + left + "px;top:" + (top + scrollY) + "px;";
+    const h = box.offsetHeight;
+    const below = r.bottom + 12;
+    const top = below + h < innerHeight - 12 ? below : Math.max(12, r.top - h - 12);
+    const left = Math.max(12, Math.min(r.left, innerWidth - box.offsetWidth - 12));
+    box.style.cssText = "left:" + left + "px;top:" + (top + scrollY) + "px;";
   }
 
   function show() {
-    var s = steps[idx];
+    const s = steps[idx];
     target = document.querySelector(s.sel) || document.querySelector("main");
     box.querySelector(".tour-count").textContent = (idx + 1) + " / " + steps.length;
     box.querySelector("h3").textContent = s.title;
     box.querySelector(".tour-body").textContent = s.body;
     box.querySelector('[data-a="prev"]').disabled = idx === 0;
-    box.querySelector('[data-a="next"]').textContent = idx === steps.length - 1 ? "Done" : "Next";
+    const nextBtn = box.querySelector('[data-a="next"]');
+    nextBtn.textContent = idx === steps.length - 1 ? "Done" : "Next";
     target.scrollIntoView({ block: "center", behavior: "smooth" });
-    place();
-    speak(s.body);
+    paint();
+    nextBtn.focus({ preventScroll: true });
+    voice.play("tour", idx);  // does nothing when voice is off
+  }
+
+  function next() {
+    if (idx === steps.length - 1) end();
+    else go(idx + 1);
   }
 
   function go(i) {
-    stopVoice();
-    if (i < 0 || i >= steps.length) return;
+    if (!steps[i]) return;
+    voice.stop();
     idx = i;
     sessionStorage.setItem(KEY, String(idx));
     if (location.pathname !== steps[i].url) {
@@ -111,24 +101,34 @@
 
   function end() {
     sessionStorage.removeItem(KEY);
-    stopVoice();
-    if (window.speechSynthesis) speechSynthesis.cancel();
-    if (ring) ring.remove();
-    if (box) box.remove();
+    voice.stop();
+    if (!box) return;
+    ring.remove();
+    box.remove();
+    ring = box = target = null;
   }
 
   function start() {
-    if (box) end();
+    document.dispatchEvent(new Event("recon:tour-start"));
+    end();
     make();
     go(0);
   }
 
-  document.addEventListener("DOMContentLoaded", function () {
-    var btn = document.getElementById("tour-start");
-    if (btn) btn.addEventListener("click", function (e) { e.preventDefault(); start(); });
-    var saved = sessionStorage.getItem(KEY);
-    if (saved === null) return;
-    var i = Number(saved);
-    if (steps[i] && location.pathname === steps[i].url) { make(); idx = i; show(); }
+  // Registered once per page. make() runs on every start, so it must not add global listeners.
+  voice.subscribe(paint);
+  window.addEventListener("scroll", place, true);
+  window.addEventListener("resize", place);
+  document.addEventListener("keydown", onKey);
+  document.getElementById("tour-start").addEventListener("click", function (e) {
+    e.preventDefault();
+    start();
   });
+
+  const saved = sessionStorage.getItem(KEY);
+  if (saved !== null && steps[saved] && location.pathname === steps[saved].url) {
+    make();
+    idx = Number(saved);
+    show();
+  }
 })();

@@ -1,0 +1,34 @@
+{% extends "base.html" %}
+{% block title %}Guide — recon-engine{% endblock %}
+{% block body %}
+<h1>Guide</h1>
+<p class="lede">How the whole reconciliation loop fits together, in plain English.</p>
+
+<section class="panel prose">
+<h2>The loop</h2>
+<ol class="steps">
+<li>Items arrive together as a batch, with an expected count and total.</li>
+<li>The control check compares what actually arrived to that expected count and total. If either is off, the batch stops — fix the feed at the source, then run the check again.</li>
+<li>Reconcile pairs up debits and credits that clearly belong together. Anything it can't pair becomes a break and lands in the Queue.</li>
+<li>Work the queue oldest SLA first. Move a break forward step by step: open → investigating → escalated or resolved → closed.</li>
+<li>Escalating above the threshold needs a supervisor. Always leave a note on a break saying what you checked and what you changed.</li>
+</ol>
+
+<h2>Glossary</h2>
+<p>Every break has a type. Here's what each one means — this is the complete list; the engine does not produce any others.</p>
+<dl class="glossary">
+<dt>duplicate</dt>
+<dd>Two items in the same batch share the same reference, amount, and date — one of them shouldn't be there.</dd>
+<dt>cutoff_violation</dt>
+<dd>The item's value date falls after the batch's cutoff — it arrived too late to belong to this batch.</dd>
+<dt>missing_counterparty</dt>
+<dd>The item has no counterparty on record, so there's nothing to match it against.</dd>
+<dt>rounding</dt>
+<dd>The item is close to, but not exactly, the amount of a matching item on the other side, inside a small tolerance.</dd>
+<dt>orphan_debit</dt>
+<dd>A debit with no matching credit on the other side.</dd>
+<dt>orphan_credit</dt>
+<dd>A credit with no matching debit on the other side.</dd>
+</dl>
+</section>
+{% endblock %}

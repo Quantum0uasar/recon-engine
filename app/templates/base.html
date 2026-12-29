@@ -38,6 +38,7 @@
       if(e.key==='Escape')t.blur();
       return;
     }
+    if(e.key==='Enter'&&t&&t.closest&&t.closest('a,button'))return;
     var r=rows();
     if(e.key==='j'){e.preventDefault();mark(cur+1);}
     else if(e.key==='k'){e.preventDefault();mark(cur<0?0:cur-1);}
@@ -75,6 +76,8 @@
   });
 })();
 </script>
+<script type="application/json" id="tour-steps">{{ tour_steps|tojson }}</script>
+<script src="/static/audio-controller.js" defer></script>
 <script src="/static/onboarding.js" defer></script>
 <script src="/static/tour.js" defer></script>
 <script src="/static/assistant.js" defer></script>

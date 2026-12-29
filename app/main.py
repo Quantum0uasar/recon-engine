@@ -1,21 +1,25 @@
 """FastAPI app: batch control, exception queue, dashboard, export."""
 import os
 from datetime import datetime, timezone
+from typing import Literal
 
 from dotenv import load_dotenv
 
 load_dotenv()
 
 from fastapi import Depends, FastAPI, Form, HTTPException, Request
-from fastapi.responses import FileResponse, RedirectResponse, StreamingResponse
+from fastapi.responses import JSONResponse, RedirectResponse, Response, StreamingResponse
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 from . import assistant, control, engine, export, models
 
+assistant.log_config_problems()
+
 templates = Jinja2Templates(directory="app/templates")
+templates.env.globals["tour_steps"] = assistant.TOUR_STEPS
 app = FastAPI(title="recon-engine")
 app.mount("/static", StaticFiles(directory="app/static"), name="static")
 
@@ -165,38 +169,47 @@ def dashboard(request: Request, conn=Depends(db)):
         "by_type": by_type, "aging": aging, "exposure": exposure["t"]})
 
 
+@app.exception_handler(assistant.AssistantError)
+def assistant_error(request: Request, exc: assistant.AssistantError):
+    return JSONResponse({"error": {"code": exc.code, "message": exc.message}}, status_code=exc.status)
+
+
+def client_ip(request: Request):
+    return request.client.host if request.client else "unknown"
+
+
+class Message(BaseModel):
+    role: Literal["user", "assistant"]
+    content: str = Field(min_length=1, max_length=2000)
+
+
 class Ask(BaseModel):
-    messages: list[dict]
-    page: str = ""
+    messages: list[Message] = Field(min_length=1, max_length=20)
+    page: str = Field("", max_length=120)
 
 
 @app.post("/assistant")
-def ask(body: Ask):
-    try:
-        text, audio = assistant.answer(body.messages, body.page)
-    except Exception as exc:
-        raise HTTPException(503, str(exc))
-    return {"text": text, "audio": audio}
+def ask(body: Ask, request: Request):
+    assistant.check_rate("chat", client_ip(request), assistant.CHAT_PER_MINUTE)
+    reply_id, text = assistant.answer([m.model_dump() for m in body.messages], body.page)
+    return {"id": reply_id, "text": text}
 
 
 class Say(BaseModel):
-    text: str
+    source: Literal["tour", "reply"]
+    id: str = Field(min_length=1, max_length=40)
 
 
 @app.post("/speak")
-def say(body: Say):
-    try:
-        audio = assistant.speak(body.text[:800])
-    except Exception as exc:
-        raise HTTPException(503, str(exc))
-    if not audio:
-        raise HTTPException(503, "voice unavailable")
-    return {"audio": audio}
+def say(body: Say, request: Request):
+    assistant.check_rate("speech", client_ip(request), assistant.SPEECH_PER_MINUTE)
+    audio = assistant.speak(assistant.speech_text(body.source, body.id))
+    return Response(audio, media_type="audio/mpeg", headers={"Cache-Control": "no-store"})
 
 
 @app.get("/guide")
-def guide():
-    return FileResponse("app/static/guide.html")
+def guide(request: Request):
+    return templates.TemplateResponse(request, "guide.html", {})
 
 
 @app.get("/runbook")

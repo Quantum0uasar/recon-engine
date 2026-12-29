@@ -8,75 +8,50 @@
   ];
 
   try {
-    if (localStorage.getItem(KEY)) return;
+    // A tour in progress already explains the app, so never stack the welcome on top of it.
+    if (localStorage.getItem(KEY) || sessionStorage.getItem('recon_tour') !== null) return;
   } catch (err) {
     return;
   }
 
   var step = 0;
 
-  var backdrop = document.createElement('div');
-  backdrop.className = 'onboard-backdrop';
-
-  var card = document.createElement('div');
-  card.className = 'onboard-card';
-  card.setAttribute('role', 'dialog');
-  card.setAttribute('aria-modal', 'false');
-  card.setAttribute('aria-label', 'Welcome to recon-engine');
-
-  var stepLine = document.createElement('p');
-  stepLine.className = 'onboard-step';
-
-  var body = document.createElement('p');
-  body.className = 'onboard-body';
-
-  var actions = document.createElement('div');
-  actions.className = 'onboard-actions';
-
-  var skip = document.createElement('button');
-  skip.type = 'button';
-  skip.className = 'ghost';
-  skip.textContent = 'Skip';
-
-  var next = document.createElement('button');
-  next.type = 'button';
-
-  actions.appendChild(skip);
-  actions.appendChild(next);
-  card.appendChild(stepLine);
-  card.appendChild(body);
-  card.appendChild(actions);
-  backdrop.appendChild(card);
+  // Native modal dialog: centering, focus trap, backdrop and Escape come from the browser.
+  var dialog = document.createElement('dialog');
+  dialog.className = 'onboard';
+  dialog.setAttribute('aria-label', 'Welcome to recon-engine');
+  dialog.innerHTML =
+    '<p class="onboard-step"></p><p class="onboard-body" aria-live="polite"></p>' +
+    '<div class="onboard-actions"><button type="button" class="ghost">Skip</button>' +
+    '<button type="button" class="primary" autofocus></button></div>';
+  var next = dialog.querySelector('.primary');
 
   function render() {
-    stepLine.textContent = 'Step ' + (step + 1) + ' of ' + STEPS.length;
-    body.textContent = STEPS[step];
+    dialog.querySelector('.onboard-step').textContent = 'Step ' + (step + 1) + ' of ' + STEPS.length;
+    dialog.querySelector('.onboard-body').textContent = STEPS[step];
     next.textContent = step === STEPS.length - 1 ? 'Done' : 'Next';
   }
 
   function close() {
-    try {
-      localStorage.setItem(KEY, '1');
-    } catch (err) {}
-    if (backdrop.parentNode) backdrop.parentNode.removeChild(backdrop);
-    document.removeEventListener('keydown', onKey);
-  }
-
-  function onKey(e) {
-    if (e.key === 'Escape') close();
+    dialog.close();
   }
 
   next.addEventListener('click', function () {
-    if (step === STEPS.length - 1) {
-      close();
-    } else {
-      step += 1;
-      render();
-    }
+    if (step === STEPS.length - 1) return close();
+    step += 1;
+    render();
   });
-  skip.addEventListener('click', close);
-  document.addEventListener('keydown', onKey);
+  dialog.querySelector('.ghost').addEventListener('click', close);
+  dialog.addEventListener('close', function () {
+    try {
+      localStorage.setItem(KEY, '1');
+    } catch (err) {}
+    document.removeEventListener('recon:tour-start', close);
+    dialog.remove();
+  });
+  document.addEventListener('recon:tour-start', close);
 
   render();
-  document.body.appendChild(backdrop);
+  document.body.appendChild(dialog);
+  dialog.showModal();
 })();
