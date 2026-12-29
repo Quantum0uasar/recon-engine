@@ -1,3 +1,5 @@
+![Exception queue](docs/queue.png)
+
 Write README.md for this repository, in the voice of a staff engineer with thirty years in the field who has shipped real payments and settlement systems and has no patience for marketing copy.
 
 You are writing as the author of the code. First person is allowed and encouraged where it shows judgment. Read the actual repo before writing — app/, scripts/, tests/, render.yaml. Do not invent features, numbers, or files. Write README.md directly; change nothing else; do not commit.
